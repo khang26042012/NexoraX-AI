@@ -6,8 +6,9 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
 
-const LAYER1_TIMEOUT: Duration = Duration::from_millis(2500);
-const LAYER2_TIMEOUT: Duration = Duration::from_millis(3500);
+const LAYER1_TIMEOUT: Duration = Duration::from_millis(1800);
+const LAYER2_TIMEOUT: Duration = Duration::from_millis(2800);
+const CONNECT_TIMEOUT: Duration = Duration::from_millis(1200);
 
 pub async fn open_tunnel(
     proxy_host: &str,
@@ -19,8 +20,9 @@ pub async fn open_tunnel(
 ) -> Result<TcpStream, String> {
     let proxy_addr = format!("{}:{}", proxy_host, proxy_port);
     timeout(dur, async {
-        let mut stream = TcpStream::connect(&proxy_addr)
+        let mut stream = timeout(CONNECT_TIMEOUT, TcpStream::connect(&proxy_addr))
             .await
+            .map_err(|_| "tcp connect timeout".to_string())?
             .map_err(|e| format!("tcp connect: {}", e))?;
         let _ = stream.set_nodelay(true);
 
@@ -202,7 +204,10 @@ async fn layer1_check(host: &str, port: u16, protocol: Protocol) -> Option<u32> 
         match protocol {
             Protocol::Http => {
                 let addr = format!("{}:{}", host, port);
-                let mut stream = TcpStream::connect(&addr).await.ok()?;
+                let mut stream = timeout(CONNECT_TIMEOUT, TcpStream::connect(&addr))
+                    .await
+                    .ok()?
+                    .ok()?;
                 let _ = stream.set_nodelay(true);
                 let req = "GET http://connectivitycheck.gstatic.com/generate_204 HTTP/1.1\r\nHost: connectivitycheck.gstatic.com\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n";
                 stream.write_all(req.as_bytes()).await.ok()?;

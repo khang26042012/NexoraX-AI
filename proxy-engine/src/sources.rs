@@ -15,7 +15,7 @@ use tokio::time::timeout;
 const FETCH_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024; // 4 MiB hard cap per source
 const MAX_CANDIDATES_PER_CYCLE: usize = 45_000;
-const FETCH_CONCURRENCY: usize = 24;
+const FETCH_CONCURRENCY: usize = 96;
 
 pub fn load_sources(path: &Path) -> Result<Vec<SourceDef>, String> {
     let raw = std::fs::read_to_string(path)
